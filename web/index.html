@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0d10">
+<title>WiFi Scale</title>
+<style>
+:root{--bg:#0b0d10;--s1:#161c23;--s2:#212a34;--s3:#2c3743;--ln:#252d37;--fg:#eef2f6;--mut:#8b97a5;--dim:#58626f;
+--acc:#ff9f43;--blue:#60a5fa;--ok:#4ade80;--bad:#f87171;--cy:#22d3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+font:17px -apple-system,system-ui,"SF Pro Text",sans-serif;touch-action:manipulation;
+-webkit-user-select:none;user-select:none}
+.ic{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.22em}
+.app{padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:1280px;margin:0 auto}
+.app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.view{display:none}.view.on{display:block;flex:1}
+#v-home.on{display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:52px}
+.bar h1{flex:1;margin:0;font-size:22px;letter-spacing:.2px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.card{background:var(--s1);border:1px solid transparent;border-radius:20px;padding:18px}
+.warn{background:#3b1717;border:1px solid #6b2626;color:#fecaca;border-radius:14px;padding:12px 16px;margin-bottom:14px;display:none}
+.lbl{color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:1.2px}
+.hint{color:var(--mut);font-size:14px;margin-top:10px;line-height:1.45}
+button{font:inherit;color:var(--fg);background:var(--s2);border:1px solid transparent;border-radius:16px;
+padding:0 18px;min-height:60px;font-size:19px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+button:active,button.press{background:#3d4a59;transform:scale(.97)}
+button.pri{background:var(--acc);color:#1a1005}
+button.pri:active,button.pri.press{background:#ffd29a}
+button.stop{background:var(--bad);color:#1f0707}
+button.stop:active,button.stop.press{background:#fecaca}
+button.tog.on{background:#12304f;color:#bfdbfe}
+button.tog.on:active,button.tog.on.press{background:#2a5a93;color:#fff}
+button.busy{background:#3d4a59;color:#bfdbfe}
+button.okflash{background:#14532d;color:#bbf7d0}
+button:disabled{opacity:.5}
+.ib{width:52px;min-height:52px;padding:0;border-radius:50%;flex:none}
+.ib .ic{width:26px;height:26px}
+.chipbtn{min-height:52px;border-radius:26px;padding:0 18px 0 14px;font-size:16px;text-align:left;gap:10px;max-width:60%}
+.chipbtn span{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.chipbtn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chipbtn small{color:var(--mut);font-weight:500;font-size:13px;white-space:nowrap}
+.chipbtn .ic{color:var(--acc)}
+.chipbtn.full{width:100%;max-width:none;border-radius:16px;min-height:64px;justify-content:flex-start;padding:0 16px}
+.chipbtn.full span{flex:1}.chipbtn .nx{color:var(--dim)!important;margin-left:auto}
+
+/* home */
+.brand{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.brand .ic{color:var(--acc);width:30px;height:30px}
+.live{display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:14px 18px}
+.live .lw{flex:1;min-width:0}
+.live b{display:block;font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.live b small{font-size:20px;color:var(--mut);font-weight:500;letter-spacing:0}
+.spark{flex:2;min-width:0;height:84px}
+@media(max-width:700px){.live{flex-wrap:wrap}.spark{order:3;flex-basis:100%}}
+.live button{min-height:54px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.tile{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;text-align:left;
+min-height:clamp(230px,34vh,320px);padding:22px;border-radius:26px;background:var(--s1);border:1px solid transparent}
+.tile .ico{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;margin-bottom:auto;flex:none}
+.tile .ico .ic{width:36px;height:36px}
+.tile h2{margin:18px 0 4px;font-size:26px}
+.tile p{margin:0;color:#a8b3c0;font-size:16px;min-height:3em;font-weight:400;line-height:1.4}
+.tile .go{position:absolute;right:20px;top:24px;color:var(--dim)}
+.t-pour .ico{background:rgba(255,159,67,.14);color:var(--acc)}
+.t-esp .ico{background:rgba(248,113,113,.14);color:#fb923c}
+.t-cal .ico{background:rgba(96,165,250,.14);color:var(--blue)}
+.tile:active{background:var(--s2);transform:scale(.98)}
+
+/* language button: pinned to the bottom edge of the home screen (sticks to the viewport when the content is taller) */
+.homefoot{margin-top:auto;position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--ln);
+padding:8px 0 max(10px,env(safe-area-inset-bottom));margin-bottom:calc(-1*max(16px,env(safe-area-inset-bottom)))}
+.langbtn{background:transparent;color:var(--mut);min-height:48px;border-radius:24px;padding:0 18px;font-size:16px;font-weight:500}
+.langbtn .ic{width:22px;height:22px}
+.sheet.sm{width:min(420px,100%);height:auto;max-height:calc(100vh - 32px)}
+.sheet.sm .lbox{padding:6px 22px 18px;overflow-y:auto}
+/* brew pages */
+.layout{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hero{text-align:center;transition:background .15s,border-color .15s}
+.wt{font-size:96px;font-weight:700;line-height:1;margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.wt small{font-size:32px;color:var(--mut);font-weight:500;letter-spacing:0}
+.chip{display:block;font-size:15px;color:var(--mut);min-height:22px;line-height:1.35}
+.chip b{color:var(--acc)}
+.sub{color:var(--mut);font-size:12px;margin-top:4px;min-height:16px;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-direction:column;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row2 button{min-width:0;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;padding:14px}
+.stats b{display:block;font-size:30px;font-variant-numeric:tabular-nums;margin-top:4px}
+.stats i{font-style:normal;color:var(--mut);font-size:14px}
+.chead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.legend{display:flex;gap:16px;color:var(--mut);font-size:13px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;border-radius:2px}
+.chartwrap{height:clamp(320px,54vh,560px);position:relative;margin-top:8px}
+canvas{width:100%;height:100%;display:block}
+.tl{display:flex;gap:4px;margin-top:12px}
+.tp{position:relative;height:84px;background:var(--s2);border:1px solid transparent;border-radius:12px;overflow:hidden;min-width:0}
+
+.tp .pz{position:absolute;left:0;top:0;bottom:0;background:rgba(96,165,250,.16)}
+.tp .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,159,67,.30);border-right:2px solid var(--acc)}
+.tp .bar2{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--acc)}
+.tp .txt{position:relative;padding:10px 12px;line-height:1.25}
+.tp .n{color:var(--mut);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.tp b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tp span{color:var(--mut);font-size:12px;white-space:nowrap}
+
+/* espresso */
+.hero.stopnow{background:#12351f;animation:fl .5s infinite alternate}
+@keyframes fl{to{background:#1c5a31}}
+.prog{position:relative;height:16px;background:var(--s2);border-radius:8px;margin:14px 0 6px;overflow:visible}
+.prog .f{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--acc);width:0}
+.prog .t{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--blue);border-radius:2px}
+.progl{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.res b{font-size:20px}
+.res .row{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}
+.res .row div{min-width:80px}.res .row i{font-style:normal;color:var(--mut);font-size:13px;display:block}
+.res .row strong{font-size:26px;font-variant-numeric:tabular-nums}
+.shots{margin:8px 0 0;padding:0;list-style:none}
+.shots li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln);font-variant-numeric:tabular-nums;font-size:16px}
+.shots li span{color:var(--mut)}
+.link{min-height:40px;font-size:14px;padding:0 14px;border-radius:12px;color:var(--mut)}
+
+/* inputs / modal */
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:46px;font-size:16px;padding:0 14px;border-radius:14px}
+.seg button.on{background:var(--blue);color:#06111f}
+.inp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.field{background:var(--s2);border:1px solid transparent;border-radius:16px;padding:10px 14px}
+.field .lbl{display:block;margin-bottom:4px;white-space:nowrap;text-transform:none;letter-spacing:.2px;font-size:14px}
+.field .in{display:flex;align-items:center;gap:6px}
+input[type=number]{font:inherit;font-size:30px;font-weight:600;color:var(--fg);background:transparent;border:0;outline:0;width:100%;
+min-width:0;-webkit-user-select:text;user-select:text;font-variant-numeric:tabular-nums}
+.sheet.editing>.sbody{display:none}
+.pe-view{display:none;flex:1;min-height:0;flex-direction:column}.sheet.editing>.pe-view{display:flex}
+.pe-view .pbody{flex:1;min-height:0;overflow-y:auto;padding:12px 22px 22px;scrollbar-width:none}.pe-view .pbody::-webkit-scrollbar{display:none}
+.pe-view .pbody .inp{max-width:520px}
+.pe .inp{grid-template-columns:repeat(3,1fr)}
+.pe .row{display:grid;grid-template-columns:64px 1fr 1fr 72px 44px;gap:10px;align-items:center;margin-top:8px;max-width:520px}
+.pe .row .g{color:var(--mut);font-size:14px;text-align:right}.pe .sum{margin-top:12px;font-size:15px;color:var(--mut)}.pe .sum b{color:var(--fg)}.pe .sum.bad b{color:#f87171}.pe .hint2{color:var(--mut);font-size:14px;margin-top:14px;max-width:520px}
+.pe .row input{width:100%;min-width:0}.pe .row .n{color:var(--mut);font-size:14px}
+.pe .add{margin-top:12px}.pe .err{margin-top:12px;color:#f87171;font-size:14px;min-height:20px}
+.pe-view .pfoot{display:flex;gap:10px;padding:12px 22px;border-top:1px solid var(--ln)}.pe-view .pfoot .sp{flex:1}
+.water{margin-top:14px;color:var(--mut);font-size:15px}.water b{color:var(--fg);font-size:20px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:16px;
+-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal.open{display:flex}
+.sheet{background:var(--s1);box-shadow:0 20px 60px rgba(0,0,0,.6);border:1px solid transparent;border-radius:26px;width:min(1040px,100%);height:min(780px,calc(100vh - 32px));display:flex;flex-direction:column;overflow:hidden}
+.sheet .shead{padding:12px 16px 12px 22px;margin:0;border-bottom:1px solid var(--ln)}
+.sheet .shead .ib{width:38px;min-height:38px}.sheet .shead .ib .ic{width:20px;height:20px}
+.sbody{flex:1;min-height:0;overflow:hidden;padding:0 22px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:minmax(0,1fr);gap:22px}
+.sbody>div{overflow-y:auto;min-height:0;padding:12px 0 22px;-webkit-overflow-scrolling:touch}
+@media(max-width:780px){.sbody{grid-template-columns:1fr;grid-template-rows:none;overflow-y:auto}.sbody>div{overflow:visible}}
+.sbody>.sr{background:var(--s2);border:1px solid transparent;border-radius:20px;padding:18px;align-self:start;margin:12px 0 22px;max-height:calc(100% - 34px);overflow-y:auto}
+@media(max-width:780px){.sbody>.sr{max-height:none;overflow:visible}}
+.sr h4{margin:0 0 6px;font-size:22px}.sr h4 em{font-style:normal;color:var(--acc);font-size:14px;font-weight:500;margin-left:8px}
+.sr p{margin:0 0 10px;color:#c3ccd6;font-size:15px;line-height:1.5}
+.sr .lbl{display:block;margin:14px 0 6px}
+.sr svg.vz{width:100%;height:auto;display:block;background:var(--s1);border-radius:12px;border:1px solid transparent}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.facts div{background:var(--s1);border:1px solid transparent;border-radius:12px;padding:8px 12px}
+.facts i{display:block;font-style:normal;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.facts b{font-size:16px;font-weight:600}
+.sr ol,.sr ul{margin:0;padding-left:20px;color:#c3ccd6;font-size:15px;line-height:1.55}
+.sr ol b{color:var(--fg);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td{padding:7px 8px;border-top:1px solid var(--ln);vertical-align:top;color:#c3ccd6}.tbl td:first-child{color:var(--fg);font-weight:600}
+.sheet h3{margin:0;font-size:22px}
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.pl{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.pi{flex-direction:row;justify-content:flex-start;align-items:flex-start;text-align:left;gap:14px;padding:14px 16px;min-height:0;font-weight:400;border-radius:18px;width:100%}
+.pi .ck{width:26px;height:26px;border-radius:50%;border:2px solid #4a5666;display:grid;place-items:center;flex:none;margin-top:2px;color:transparent}
+.pi.on{;background:#2a2014}
+.pi.on .ck{background:var(--acc);border-color:var(--acc);color:#1a1005}
+.pi b{font-size:18px;display:block}
+.pi em{font-style:normal;color:var(--acc);font-size:13px;margin-left:6px;font-weight:500}
+.pi small{display:block;margin-top:6px;color:#a8b3c0;font-size:13px}
+.sec{margin:18px 0 8px}.sec:first-child{margin-top:8px}
+.cal{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.cal .field{flex:1;min-width:140px}
+#calstatus{margin-top:10px;min-height:1.4em}
+.narrow{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.tp.on{background:#2e2216}
+.sheet,.sbody,.sbody>div,.sbody>.sr{scrollbar-width:none;-ms-overflow-style:none}
+.sheet::-webkit-scrollbar,.sbody::-webkit-scrollbar,.sbody>div::-webkit-scrollbar,.sbody>.sr::-webkit-scrollbar{display:none}
+/* ---- Flat overrides: no card blocks; sections sit on the page background, separated by dividers ---- */
+.card{background:transparent;border:0;border-radius:0;padding:18px 4px;border-top:1px solid var(--ln)}
+.col>.card:first-child,.narrow>.card:first-child,.live{border-top:0}
+.col{gap:0}.layout{gap:14px 28px}.btns{padding-top:16px;border-top:1px solid var(--ln)}
+.stats{padding:18px 0}.stats>div+div{border-left:1px solid var(--ln)}
+.live{border-bottom:1px solid var(--ln);margin-bottom:8px;padding:6px 4px 18px}
+.field{background:transparent;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:8px 2px}
+.grid{gap:0;margin-top:8px}
+.tile{background:transparent;border:0;border-radius:0;border-left:1px solid var(--ln);min-height:clamp(220px,32vh,300px)}
+.tile:first-child{border-left:0}
+.tile:active{background:var(--s1);transform:none}
+.chipbtn.full{background:transparent;border:0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);border-radius:0;padding:0 4px}
+.tp{background:var(--s1);border:0;border-radius:6px}
+.tp.on{background:#2e2216}
+.prog{background:var(--s2)}
+.sbody>.sr{background:transparent;border:0;border-left:1px solid var(--ln);border-radius:0;padding:0 0 0 22px;margin:12px 0 22px}
+.sr svg.vz{background:transparent;border:0;border-radius:0}
+.facts{gap:0}.facts div{background:transparent;border:0;border-top:1px solid var(--ln);border-radius:0;padding:10px 4px}
+.pl{gap:0}.pi{background:transparent;border:0;border-radius:0;border-top:1px solid var(--ln);padding:14px 6px}
+.pi.on{background:#2e2216}
+.narrow{gap:0}
+@media(max-width:780px){.sbody>.sr{border-left:0;border-top:1px solid var(--ln);padding:16px 0 0}.tile{border-left:0;border-top:1px solid var(--ln)}.tile:first-child{border-top:0}}
+.tarebtn{background:transparent;border-radius:0;border-bottom:1px solid var(--ln);justify-content:flex-start;padding:0 4px}
+.tarebtn.busy{background:#2a3644}.tarebtn.okflash{background:#14532d}
+.btns{gap:0}.btns>*{margin-bottom:12px}.btns>.chipbtn{margin-bottom:0}
+.tl{gap:0}.tp{background:transparent;border-radius:0;border-left:1px solid var(--ln)}.tp:first-child{border-left:0}
+.tp.on{background:#2e2216}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+<symbol id="i-pour" viewBox="0 0 24 24"><path d="M5 3h14l-4.5 9H9.5z"/><path d="M12 12v2"/><path d="M12 17.5c-1.2 1.4-1.8 2.3-1.8 3a1.8 1.8 0 0 0 3.6 0c0-.7-.6-1.6-1.8-3z"/></symbol>
+<symbol id="i-esp" viewBox="0 0 24 24"><path d="M4 11h12v3.5A5.5 5.5 0 0 1 10.5 20h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 12.5h1.5a2.5 2.5 0 0 1 0 5H15.5"/><path d="M7 3v3"/><path d="M11 3v3"/><path d="M3 22h15"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 8h4"/><path d="M18 16h4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-tare" viewBox="0 0 24 24"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</defs></svg>
+<div class="app">
+<div class="warn" id="warn"></div>
+
+<!-- HOME -->
+<section class="view" id="v-home">
+  <div class="bar"><div class="brand"><svg class="ic"><use href="#i-scale"/></svg>WiFi Scale</div><h1></h1>
+    <span class="conn"><i class="dot cdot"></i><span class="ctxt"></span></span></div>
+  <div class="card live"><div class="lw"><span class="lbl" data-i18n="home.current"></span><b class="wt-mini">&mdash;<small> g</small></b></div>
+    <div class="spark"><canvas id="h-chart"></canvas></div>
+    <button class="tarebtn"><svg class="ic"><use href="#i-redo"/></svg><span data-i18n="tare.label"></span></button></div>
+  <div class="grid">
+    <button class="tile t-pour" data-go="pour"><span class="ico"><svg class="ic"><use href="#i-pour"/></svg></span>
+      <h2 data-i18n="pour.title"></h2><p data-i18n="home.pourDesc"></p>
+      <svg class="ic go"><use href="#i-next"/></svg></button>
+    <button class="tile t-esp" data-go="esp"><span class="ico"><svg class="ic"><use href="#i-esp"/></svg></span>
+      <h2 data-i18n="esp.title"></h2><p data-i18n="home.espDesc"></p>
+      <svg class="ic go"><use href="#i-next"/></svg></button>
+    <button class="tile t-cal" data-go="cal"><span class="ico"><svg class="ic"><use href="#i-cal"/></svg></span>
+      <h2 data-i18n="home.calTitle"></h2><p data-i18n="home.calDesc"></p>
+      <svg class="ic go"><use href="#i-next"/></svg></button>
+  </div>
+  <div class="homefoot"><button class="langbtn" id="lang-btn"><svg class="ic"><use href="#i-globe"/></svg><span id="lang-cur"></span></button></div>
+</section>
+
+<!-- POUR OVER -->
+<section class="view" id="v-pour">
+  <div class="bar">
+    <button class="ib" data-go="home" data-i18n-label="common.back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h1 data-i18n="pour.title"></h1>
+    <span class="conn"><i class="dot cdot"></i></span>
+  </div>
+  <div class="layout">
+    <div class="col">
+      <div class="card hero"><span class="lbl" data-i18n="label.weight"></span>
+        <div class="wt" id="p-weight">&mdash;<small> g</small></div>
+        <span class="chip" id="p-status"></span><div class="sub" id="p-raw"></div></div>
+      <div class="card stats">
+        <div><i data-i18n="label.time"></i><b id="p-timer">0:00</b></div>
+        <div><i data-i18n="label.flow"></i><b id="p-flow">0.0</b></div>
+        <div><i data-i18n="label.peak"></i><b id="p-peak">0.0</b></div></div>
+      <div class="btns">
+        <button class="tarebtn"><svg class="ic"><use href="#i-redo"/></svg><span data-i18n="tare.label"></span></button>
+        <div class="row2"><button id="p-start" class="pri"></button><button id="p-auto" class="tog"></button></div>
+        <button class="chipbtn full" id="p-prof"><svg class="ic"><use href="#i-cal"/></svg><span><b id="p-pname"></b><small id="p-psub"></small></span><svg class="ic nx"><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><div class="chead"><span class="lbl" data-i18n="pour.chart"></span>
+        <div class="legend"><span><i style="border-color:#60a5fa;border-top-style:dashed"></i><span data-i18n="pour.baseline"></span></span><span><i style="border-color:#ff9f43"></i><span data-i18n="pour.actual"></span></span></div></div>
+        <div class="chartwrap"><canvas id="p-chart"></canvas></div></div>
+      <div class="card"><span class="lbl" data-i18n="pour.timeline"></span><div class="tl" id="p-steps"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ESPRESSO -->
+<section class="view" id="v-esp">
+  <div class="bar">
+    <button class="ib" data-go="home" data-i18n-label="common.back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h1 data-i18n="esp.title"></h1>
+    <span class="conn"><i class="dot cdot"></i></span>
+  </div>
+  <div class="layout">
+    <div class="col">
+      <div class="card hero" id="e-hero"><span class="lbl" data-i18n="esp.yield"></span>
+        <div class="wt" id="e-weight">&mdash;<small> g</small></div>
+        <div class="prog"><div class="f" id="e-fill"></div><div class="t" id="e-tick"></div></div>
+        <div class="progl"><span>0</span><span id="e-goal"></span></div>
+        <span class="chip" id="e-status" style="margin-top:10px"></span><div class="sub" id="e-raw"></div></div>
+      <div class="card stats">
+        <div><i data-i18n="label.time"></i><b id="e-timer">0:00</b></div>
+        <div><i data-i18n="label.flow"></i><b id="e-flow">0.0</b></div>
+        <div><i data-i18n="label.ratio"></i><b id="e-ratio">1:0.0</b></div></div>
+      <div class="btns">
+        <button class="tarebtn"><svg class="ic"><use href="#i-redo"/></svg><span data-i18n="tare.labelEsp"></span></button>
+        <div class="row2"><button id="e-start" class="pri"></button><button id="e-auto" class="tog"></button></div>
+        <button class="chipbtn full" id="e-set"><svg class="ic"><use href="#i-cal"/></svg><span><b id="e-sname"></b><small id="e-ssub"></small></span><svg class="ic nx"><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><div class="chead"><span class="lbl" data-i18n="esp.chart"></span>
+        <div class="legend"><span><i style="border-color:#ff9f43"></i><span data-i18n="esp.bYield"></span></span><span><i style="border-color:#22d3ee"></i><span data-i18n="esp.flow"></span></span><span><i style="border-color:#60a5fa;border-top-style:dashed"></i><span data-i18n="esp.target"></span></span></div></div>
+        <div class="chartwrap"><canvas id="e-chart"></canvas></div></div>
+      <div class="card res" id="e-result" style="display:none"></div>
+      <div class="card"><div class="chead"><span class="lbl" data-i18n="esp.recent"></span><button class="link" id="e-clear" data-i18n="esp.clear"></button></div>
+        <ul class="shots" id="e-shots"></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- CALIBRATION -->
+<section class="view" id="v-cal">
+  <div class="bar">
+    <button class="ib" data-go="home" data-i18n-label="common.back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h1 data-i18n="cal.title"></h1><span class="conn"><i class="dot cdot"></i></span></div>
+  <div class="narrow">
+    <div class="card hero"><span class="lbl" data-i18n="label.weight"></span>
+      <div class="wt wt-mini">&mdash;<small> g</small></div><div class="sub" id="c-raw"></div></div>
+    <div class="card"><span class="lbl" data-i18n="cal.section"></span>
+      <div class="cal">
+        <div class="field"><span class="lbl" data-i18n="cal.weight"></span>
+          <div class="in"><input id="calw" type="number" inputmode="decimal" min="1" max="5000" step="0.1" value="100"></div></div>
+        <button id="calstart" class="pri"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="cal.start"></span></button>
+        <button id="calcancel" disabled data-i18n="common.cancel"></button>
+      </div>
+      <div class="hint" data-i18n-html="cal.hint"></div>
+      <div id="calstatus"></div>
+      <div class="hint" id="scale"></div></div>
+    <button class="tarebtn"><svg class="ic"><use href="#i-redo"/></svg><span data-i18n="tare.label"></span></button>
+    <div class="card"><button id="tap-tog" class="tog"></button><div class="hint" data-i18n="tap.hint"></div></div>
+  </div>
+</section>
+</div>
+
+<!-- Pour over profile modal -->
+<div class="modal" id="m-prof"><div class="sheet">
+  <div class="shead"><h3 data-i18n="pour.profile"></h3><button class="ib" data-close data-i18n-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sbody">
+    <div>
+      <div class="sec lbl" data-i18n="label.params"></div>
+      <div class="inp">
+        <div class="field"><span class="lbl" data-i18n="pour.coffee"></span><div class="in"><input id="coffee" type="number" inputmode="decimal" min="1" max="100" step="0.5"></div></div>
+        <div class="field"><span class="lbl" data-i18n="pour.ratio"></span><div class="in"><input id="ratio" type="number" inputmode="decimal" min="5" max="30" step="0.1"></div></div>
+      </div>
+      <div class="water" id="p-water"></div>
+      <div class="sec lbl" data-i18n="pour.choose"></div>
+      <div class="pl" id="p-list"></div>
+    </div>
+    <div class="sr" id="p-info"></div>
+  </div>
+  <div class="pe-view" id="p-editor"></div>
+</div></div>
+
+<!-- Espresso settings modal -->
+<div class="modal" id="m-esp"><div class="sheet">
+  <div class="shead"><h3 data-i18n="esp.settings"></h3><button class="ib" data-close data-i18n-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sbody">
+    <div>
+      <div class="sec lbl" data-i18n="label.params"></div>
+      <div class="inp">
+        <div class="field"><span class="lbl" data-i18n="esp.dose"></span><div class="in"><input id="dose" type="number" inputmode="decimal" min="5" max="40" step="0.1"></div></div>
+        <div class="field"><span class="lbl" data-i18n="esp.yieldRatio"></span><div class="in"><input id="eratio" type="number" inputmode="decimal" min="1" max="5" step="0.1"></div></div>
+      </div>
+      <div class="sec lbl" data-i18n="esp.style"></div>
+      <div class="seg" id="e-presets"></div>
+      <div class="inp">
+        <div class="field"><span class="lbl" data-i18n="esp.tmin"></span><div class="in"><input id="tmin" type="number" inputmode="decimal" min="5" max="90" step="1"></div></div>
+        <div class="field"><span class="lbl" data-i18n="esp.tmax"></span><div class="in"><input id="tmax" type="number" inputmode="decimal" min="5" max="90" step="1"></div></div>
+        <div class="field"><span class="lbl" data-i18n="esp.lag"></span><div class="in"><input id="lag" type="number" inputmode="decimal" min="0" max="5" step="0.1"></div></div>
+      </div>
+      <div class="water" id="e-water"></div>
+      <div class="hint" data-i18n-html="esp.hint"></div>
+    </div>
+    <div class="sr" id="e-info"></div>
+  </div>
+</div></div>
+
+<!-- Language modal: the list is built from the loaded locales (web/locales/*.json) -->
+<div class="modal" id="m-lang"><div class="sheet sm">
+  <div class="shead"><h3 data-i18n="lang.title"></h3><button class="ib" data-close data-i18n-label="common.close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="lbox"><div class="pl" id="l-list"></div></div>
+</div></div>
+
+<script>/*@I18NEXT@*/</script>
+<script>/*@LOCALES@*/</script>
+<script>
+const $=id=>document.getElementById(id), $$=s=>document.querySelectorAll(s);
+const IC=n=>'<svg class="ic"><use href="#i-'+n+'"/></svg>';
+function setHTML(el,h){ if(el._h!==h){ el._h=h; el.innerHTML=h; } }
+
+// ---- Pour over profiles. ----
+// t[]  = start time (s) of each pour; a[] = relative water amount of each pour (only ratios matter);
+// total = brew time (s); rate = pouring speed in g/s. Texts (name, by, desc, grind, temp, dripper, flavor, tip)
+// live in web/locales/*.json under profiles.<id>. Each pour starts at its time, runs at `rate`
+// (amount / rate seconds, capped to 80% of its segment), then the curve stays flat while the bed
+// drains. The scale carries dripper + server, so the weight is the cumulative water poured.
+const PROFILES=[
+ // Recipes from coffeejson.org/recipes (CC0 transcriptions of the original sources), picked for fame and
+ // simplicity. Times/amounts follow the published schedules; `total` = published finish (mid of a window).
+ {id:'k46',ratio:15,t:[0,45,90,130,160],a:[1,1,1,1,1],total:210,rate:4.5},            // Tetsu Kasuya 4:6, 20 g / 300 g
+ {id:'hoff',ratio:16.7,t:[0,45,75],a:[2,8,6.67],total:210,rate:5,bloom:1},              // Hoffmann Ultimate V60, 30 g / 500 g
+ {id:'eqv60',ratio:15,t:[0,30,60,90],a:[6,10,10,10],total:210,rate:5,bloom:1},          // Equator V60, 24 g / 360 g
+ {id:'sight',ratio:16,t:[0,45],a:[1.5,14.5],total:225,rate:5,bloom:1},                   // Sightglass V60, 20 g / 320 g
+ {id:'kal',ratio:16.4,t:[0,30,60,90],a:[40,70,60,60],total:165,rate:4.5,bloom:1},       // LIGHT UP Kalita Wave, 14 g / 230 g
+ {id:'k46ice',ratio:7.5,t:[0,40,70,100,130],a:[1,1,1,1,1],total:180,rate:4},           // Kasuya 4:6 iced, 20 g / 150 g + 80 g ice
+ {id:'p4',ratio:15,t:[0,45,90,120],a:[6,6,4,4],total:150,rate:4.5,custom:1}
+];
+const MAX_POUR_FRAC=0.8;
+// Auto-start thresholds per page: weight above `start` held for `hold` ms (rejects bumps / a hand on the
+// scale); timer is back-dated to when the weight left `rise` (at most `back` ms). `max`: ignore a jump
+// above it (e.g. a cup placed after the tare is not a first drip).
+const AS={pour:{start:10,hold:1200,rise:2,back:8000,max:1e9},esp:{start:1.5,hold:500,rise:0.5,back:5000,max:25}};
+
+// ---- Persistent settings (localStorage) ----
+let cfg={lang:'',last:'',prof:'p4',ratios:{},coffee:15,auto:true,tap:true,dose:18,eratio:2,tmin:25,tmax:30,lag:1,eauto:true};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('ws.cfg')||'{}'));}catch(_){}
+if(!PROFILES.some(p=>p.id===cfg.prof)) cfg.prof='p4';
+if(!cfg.ratios||typeof cfg.ratios!=='object') cfg.ratios={};
+// The editable "Custom" profile (p4): pours / total / rate saved by the user override the defaults.
+(function(){ const c=cfg.custom,P=PROFILES.find(p=>p.custom);
+  if(c&&Array.isArray(c.t)&&Array.isArray(c.a)&&c.t.length&&c.t.length===c.a.length&&c.total>0&&c.rate>0){ P.t=c.t; P.a=c.a; P.total=c.total; P.rate=c.rate; } })();
+function saveCfg(){ try{localStorage.setItem('ws.cfg',JSON.stringify(cfg));}catch(_){} }
+let shots=[]; try{shots=JSON.parse(localStorage.getItem('ws.shots')||'[]');}catch(_){}
+if(!Array.isArray(shots)) shots=[];
+function saveShots(){ try{localStorage.setItem('ws.shots',JSON.stringify(shots));}catch(_){} }
+
+// ---- i18n: i18next (inlined by scripts/gen_ui.py, no CDN) with the locales from web/locales/*.json ----
+// Add a language by dropping web/locales/<code>.json next to en.json (see README). Static text uses
+// data-i18n / data-i18n-html / data-i18n-label attributes, dynamic text calls tr(key,vars).
+const LANGS=Object.keys(LOCALES);
+function pickLang(){
+  if(LOCALES[cfg.lang]) return cfg.lang;
+  for(const l of (navigator.languages||[navigator.language||''])){ const c=String(l).slice(0,2).toLowerCase(); if(LOCALES[c]) return c; }
+  return 'en';
+}
+i18next.init({lng:pickLang(),fallbackLng:'en',initAsync:false,interpolation:{escapeValue:false},
+  resources:Object.fromEntries(LANGS.map(l=>[l,{translation:LOCALES[l]}]))});
+const tr=(k,o)=>i18next.t(k,o);
+const pt=(P,k)=>tr('profiles.'+P.id+'.'+k);
+const pourLbl=(i,pl)=>(i===0&&pl.bloom)?tr('pour.bloom'):tr('pour.n',{n:i+(pl.bloom?0:1)});
+
+// ---- Scale state, filtering ----
+let tared=false,ws,sw=null,disp=null,medBuf=[],mode='idle',brew=null,peak=0,ready=false,riseT=0,aboveT=0;
+let page='home',lastMove=0,alertOn=false;
+const hist=[];                       // recent samples {t,w}; used for flow and for back-dating the start
+const HIST_MS=60000;
+
+// Noise filtering, modelled on how scales stabilise the display:
+//  - median of 3 drops single spikes (median 5 added ~0.2 s of delay);
+//  - while the weight is steady, the value is the mean of the last 2 s (noise / ~4.5) and the shown
+//    number only changes when it moves by more than a noise-scaled deadband (>= 0.2 g);
+//  - when a real change is detected (trend between the older and newer part of the 2 s window is
+//    larger than the measured noise) it switches to a fast EMA so pours are followed with little lag,
+//    and returns to the steady mode 0.6 s after the weight stops moving.
+//  - a quick-jump check (two consecutive samples far from the 2 s mean, same direction) enters the fast
+//    mode immediately and seeds the EMA with the new value, so a step shows up within ~0.2 s.
+const DEADBAND=0.2, WIN=20;
+let win=[],rawW=[],fast=0,moving=false,movUntil=0,noise=0,prevDv=0;
+function filterW(g){
+  const now=performance.now(), mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  medBuf.push(g); if(medBuf.length>3) medBuf.shift();
+  const med=medBuf.slice().sort((a,b)=>a-b)[medBuf.length>>1];
+  win.push(med); if(win.length>WIN) win.shift();
+  rawW.push(g); if(rawW.length>10) rawW.shift();
+  if(sw===null){ sw=disp=fast=med; return; }
+  fast+=0.6*(med-fast);
+  // Noise estimate from successive differences (insensitive to slow trends).
+  let q=0; for(let i=1;i<rawW.length;i++) q+=(rawW[i]-rawW[i-1])**2;
+  noise=Math.sqrt(q/Math.max(1,rawW.length-1)/2);
+  if(win.length<WIN) sw=fast;
+  else {
+    const trend=mean(win.slice(15))-mean(win.slice(0,15));
+    const dv=med-mean(win.slice(0,WIN-2)), jt=Math.max(1.5,4*noise);
+    const jump=Math.abs(dv)>jt&&Math.sign(dv)===Math.sign(prevDv)&&Math.abs(prevDv)>jt*0.6; prevDv=dv;
+    if(Math.abs(trend)>Math.max(0.8,2.2*noise)||jump){ if(!moving&&jump) fast=med; moving=true; movUntil=now+600; }
+    else if(now>movUntil) moving=false;
+    sw=moving?fast:mean(win);
+  }
+  if(moving||Math.abs(sw-disp)>=Math.max(DEADBAND,0.8*noise)) disp=sw;
+}
+function resetFilter(){ sw=null; disp=null; medBuf=[]; win=[]; rawW=[]; moving=false; noise=0; prevDv=0; }
+function send(s){ if(ws&&ws.readyState===1) ws.send(s); }
+let connected=false,lastMsg=null,lastRes=null,calS=null,tareState='idle';
+function setConn(on){ connected=on; $$('.cdot').forEach(d=>d.className='cdot dot'+(on?' on':'')); $$('.ctxt').forEach(x=>x.textContent=tr(on?'conn.on':'conn.off')); }
+function connect(){
+  ws=new WebSocket('ws://'+location.hostname+':81/');
+  ws.onopen=()=>setConn(true);
+  ws.onclose=()=>{setConn(false);setTimeout(connect,1000);};
+  ws.onmessage=e=>{try{onMsg(JSON.parse(e.data));}catch(_){}};
+}
+
+const tm=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const fmt=v=>(Math.abs(v)<0.05?0:v).toFixed(1);
+const num=v=>+(+v).toFixed(2);
+
+// ---- Navigation ----
+const PAGES=['home','pour','esp','cal'];
+function go(p){ if(location.hash==='#'+p) route(); else location.hash=p; }
+function route(){
+  let p=location.hash.slice(1); if(!PAGES.includes(p)) p='home';
+  if(p!==page||!$('v-'+p).classList.contains('on')){
+    page=p; resetBrew();
+    PAGES.forEach(x=>$('v-'+x).classList.toggle('on',x===p));
+    if(p!=='home'){ cfg.last=p; saveCfg(); }
+    closeModals(); window.scrollTo(0,0);
+    if(p==='pour') renderPour(); if(p==='esp') renderEsp();
+  }
+}
+window.addEventListener('hashchange',route);
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+function closeModals(){ $$('.modal').forEach(m=>m.classList.remove('open')); if(typeof closeEditor==='function') closeEditor(); }
+$$('[data-close]').forEach(b=>b.onclick=closeModals);
+$$('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{ if(e.target===m) closeModals(); }));
+
+// ---- Pour over: plan ----
+const prof=()=>PROFILES.find(p=>p.id===cfg.prof)||PROFILES[0];
+const ratioOf=p=>cfg.ratios[p.id]||p.ratio;
+function plan(P=prof()){
+  const sum=P.a.reduce((a,b)=>a+b,0),water=cfg.coffee*ratioOf(P);
+  let cum=0;const segs=[];
+  P.t.forEach((s,i)=>{
+    const e=i+1<P.t.length?P.t[i+1]:P.total,add=water*P.a[i]/sum;
+    segs.push({s:s,e:e,from:cum,to:cum+add,ramp:Math.min((e-s)*MAX_POUR_FRAC,add/P.rate)});
+    cum+=add;
+  });
+  return {water,total:P.total,segs,bloom:!!P.bloom};
+}
+function targetAt(pl,t){
+  if(t<=0) return 0;
+  for(const g of pl.segs){
+    if(t<g.s+g.ramp) return g.from+(g.to-g.from)*(t-g.s)/g.ramp;
+    if(t<g.e) return g.to;
+  }
+  return pl.water;
+}
+function renderPour(){
+  const P=prof(),pl=plan();
+  $('p-pname').textContent=pt(P,'name');
+  $('p-psub').textContent=tr('pour.sub',{coffee:num(cfg.coffee),ratio:num(ratioOf(P)),water:pl.water.toFixed(0)});
+  $('p-water').innerHTML=tr('pour.water',{water:pl.water.toFixed(0),time:tm(pl.total)});
+  $('p-steps').innerHTML=pl.segs.map((g,i)=>
+    '<div class="tp" id="st'+i+'" style="flex:'+(g.e-g.s).toFixed(2)+' 1 0"><div class="pz" style="width:'+(g.ramp/(g.e-g.s)*100).toFixed(1)+'%"></div><div class="fill" id="fl'+i+'"></div><div class="bar2" id="br'+i+'"></div>'+
+    '<div class="txt"><div class="n">'+pourLbl(i,pl)+'</div><b>'+g.to.toFixed(0)+' g</b>'+
+    '<span>+'+(g.to-g.from).toFixed(0)+' g &middot; '+tm(g.s)+'&ndash;'+tm(g.e)+'</span></div></div>').join('');
+}
+function renderProfList(){
+  $('p-list').innerHTML=PROFILES.map(p=>
+    '<button class="pi'+(p.id===cfg.prof?' on':'')+'" data-id="'+p.id+'"><span class="ck">'+IC('ok')+'</span><span><b>'+pt(p,'name')+'</b><small>'+tr('pour.listSub',{by:pt(p,'by'),n:p.t.length,time:tm(p.total)})+'</small></span></button>').join('');
+  $$('#p-list .pi').forEach(b=>b.onclick=()=>{
+    cfg.prof=b.dataset.id; saveCfg(); $('ratio').value=num(ratioOf(prof()));
+    resetBrew(); renderProfList(); renderPour(); renderProfInfo();
+    if(prof().custom) openEditor();
+  });
+}
+// Right-hand detail panel of the selected profile: description, characteristics, a mini chart of the
+// planned pours (for the current coffee dose and ratio) and the step list.
+function miniChart(pl){
+  const W=300,H=130,L=30,R=8,T=8,B=20,pw=W-L-R,ph=H-T-B,X=v=>L+v/pl.total*pw,Y=v=>T+ph-v/pl.water*ph;
+  let d='M'+X(0)+' '+Y(0),bands='',lab='';
+  pl.segs.forEach((g,i)=>{
+    d+=' L'+X(g.s)+' '+Y(g.from)+' L'+X(g.s+g.ramp)+' '+Y(g.to)+' L'+X(g.e)+' '+Y(g.to);
+    bands+='<rect x="'+X(g.s)+'" y="'+T+'" width="'+(X(g.s+g.ramp)-X(g.s))+'" height="'+ph+'" fill="rgba(96,165,250,.18)"/>';
+    lab+='<text x="'+(X(g.s)+3)+'" y="'+(T+11)+'" fill="#7c8794" font-size="9">'+(i===0&&pl.bloom?'B':i+(pl.bloom?0:1))+'</text>';
+  });
+  let ax='';
+  for(let s=0;s<=pl.total;s+=60) ax+='<text x="'+X(s)+'" y="'+(H-5)+'" fill="#7c8794" font-size="9" text-anchor="middle">'+tm(s)+'</text>';
+  [0,.5,1].forEach(f=>{ ax+='<text x="'+(L-4)+'" y="'+(Y(pl.water*f)+3)+'" fill="#7c8794" font-size="9" text-anchor="end">'+Math.round(pl.water*f)+'</text>'+
+    '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(pl.water*f)+'" y2="'+Y(pl.water*f)+'" stroke="#222a34"/>'; });
+  return '<svg class="vz" viewBox="0 0 '+W+' '+H+'">'+ax+bands+lab+'<path d="'+d+'" fill="none" stroke="#ff9f43" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+}
+function renderProfInfo(){
+  const P=prof(),pl=plan(P),sum=P.a.reduce((a,b)=>a+b,0);
+  $('p-info').innerHTML='<h4>'+pt(P,'name')+'<em>'+pt(P,'by')+'</em></h4><p>'+pt(P,'desc')+'</p>'+
+    '<span class="lbl">'+tr('pour.traits')+'</span><p>'+pt(P,'flavor')+'</p>'+
+    '<span class="lbl">'+tr('pour.cumul',{coffee:num(cfg.coffee)})+'</span>'+miniChart(pl)+
+    '<div class="facts"><div><i>'+tr('pour.grind')+'</i><b>'+pt(P,'grind')+'</b></div><div><i>'+tr('pour.temp')+'</i><b>'+pt(P,'temp')+'</b></div>'+
+    '<div><i>'+tr('pour.dripper')+'</i><b>'+pt(P,'dripper')+'</b></div><div><i>'+tr('pour.ratioTotal')+'</i><b>1:'+num(ratioOf(P))+' · '+pl.water.toFixed(0)+' g</b></div></div>'+
+    '<span class="lbl">'+tr('pour.steps')+'</span><ol>'+pl.segs.map((g,i)=>'<li><b>'+tm(g.s)+'</b> · '+pourLbl(i,pl)+' +'+(g.to-g.from).toFixed(0)+' g (→ '+g.to.toFixed(0)+' g, '+Math.round(P.a[i]/sum*100)+'%)</li>').join('')+
+    '<li><b>'+tm(P.total)+'</b> · '+tr('pour.end')+'</li></ol>'+
+    '<span class="lbl">'+tr('pour.tip')+'</span><p>'+pt(P,'tip')+'</p>';
+}
+// Editor for the custom profile (separate view of the modal, edits a draft until Save).
+const CUSTOM_DEF={t:[0,45,90,120],a:[30,30,20,20],total:150,rate:4.5};
+let draft=null;
+const sheetEl=()=>$('m-prof').querySelector('.sheet');
+function saveCustom(){ const P=PROFILES.find(p=>p.custom); cfg.custom={t:P.t,a:P.a,total:P.total,rate:P.rate}; saveCfg(); }
+function openEditor(){ const P=prof(); const sm=P.a.reduce((x,y)=>x+y,0); draft={t:[...P.t],a:P.a.map(v=>Math.round(v/sm*1000)/10),total:P.total,rate:P.rate,ratio:ratioOf(P)}; sheetEl().classList.add('editing'); renderEdit(); }
+function closeEditor(){ sheetEl().classList.remove('editing'); draft=null; }
+function readDraft(){ // copy the form fields into the draft (NaN when empty)
+  const el=$('p-editor'); if(!draft||!el.querySelector('.ce-total')) return;
+  draft.t=[...el.querySelectorAll('.ce-t')].map(x=>parseFloat(x.value)); draft.a=[...el.querySelectorAll('.ce-a')].map(x=>parseFloat(x.value));
+  draft.total=parseFloat(el.querySelector('.ce-total').value); draft.rate=parseFloat(el.querySelector('.ce-rate').value);
+  draft.ratio=parseFloat(el.querySelector('.ce-ratio').value);
+}
+const draftOk=d=>!(!(d.ratio>=5&&d.ratio<=30)||d.t.some(isNaN)||d.a.some(v=>!(v>0))||!(d.total>0)||!(d.rate>0)||d.t[0]!==0||d.t.some((v,i)=>i&&v<=d.t[i-1])||d.total<=d.t[d.t.length-1]||Math.abs(d.a.reduce((x,y)=>x+y,0)-100)>0.5);
+function renderEdit(){
+  const el=$('p-editor'),d=draft,P=prof();
+  const inp=(c,v,st)=>'<input class="'+c+'" type="number" inputmode="decimal" min="0" step="'+st+'" value="'+(isNaN(v)?'':v)+'">';
+  el.innerHTML='<div class="shead"><h3>'+tr('pour.custom.title')+'</h3></div>'+
+    '<div class="pbody pe"><div class="inp">'+
+    '<div class="field"><span class="lbl">'+tr('pour.ratio')+'</span><div class="in">'+inp('ce-ratio',d.ratio,0.1)+'</div></div>'+
+    '<div class="field"><span class="lbl">'+tr('pour.custom.total')+'</span><div class="in">'+inp('ce-total',d.total,5)+'</div></div>'+
+    '<div class="field"><span class="lbl">'+tr('pour.custom.rate')+'</span><div class="in">'+inp('ce-rate',d.rate,0.5)+'</div></div></div>'+
+    '<div class="row"><span></span><span class="lbl">'+tr('pour.custom.start')+'</span><span class="lbl">'+tr('pour.custom.share')+'</span><span class="lbl g">'+tr('pour.custom.grams')+'</span><span></span></div>'+
+    d.t.map((t,i)=>'<div class="row"><span class="n">'+tr('pour.n',{n:i+1})+'</span>'+inp('ce-t',t,1)+inp('ce-a',d.a[i],1)+'<span class="g ce-g"></span>'+
+      '<button class="ib ce-del" data-i="'+i+'"'+(d.t.length<2?' disabled':'')+' aria-label="'+tr('pour.custom.remove')+'">'+IC('x')+'</button></div>').join('')+
+    '<button class="add">+ '+tr('pour.custom.add')+'</button><div class="sum"></div><div class="err"></div><div class="hint2">'+tr('pour.custom.hint')+'</div></div>'+
+    '<div class="pfoot"><button class="ce-reset">'+tr('pour.custom.reset')+'</button><span class="sp"></span>'+
+    '<button class="ce-cancel">'+tr('common.cancel')+'</button><button class="pri ce-save">'+tr('common.save')+'</button></div>';
+  const check=()=>{ readDraft(); const ok=draftOk(draft);
+    const water=cfg.coffee*(draft.ratio>0?draft.ratio:0),sm=draft.a.reduce((x,y)=>x+(y>0?y:0),0);
+    el.querySelectorAll('.ce-g').forEach((g,i)=>{ g.textContent=draft.a[i]>0?Math.round(water*draft.a[i]/100)+' g':''; });
+    const sE=el.querySelector('.sum'); sE.className='sum'+(Math.abs(sm-100)>0.5?' bad':''); sE.innerHTML=tr('pour.custom.sum',{pct:Math.round(sm*10)/10,water:Math.round(water)}); el.querySelector('.ce-save').disabled=!ok; el.querySelector('.err').textContent=ok?'':tr('pour.custom.err'); };
+  el.querySelectorAll('input').forEach(x=>x.oninput=check);
+  el.querySelectorAll('.ce-del').forEach(b=>b.onclick=()=>{ readDraft(); const i=+b.dataset.i; draft.t.splice(i,1); draft.a.splice(i,1); draft.t[0]=0; renderEdit(); });
+  el.querySelector('.add').onclick=()=>{ readDraft(); const last=draft.t[draft.t.length-1]||0; draft.t.push(last+30); draft.a.push(draft.a[draft.a.length-1]||1); if(!(draft.total>last+30)) draft.total=last+60; renderEdit(); };
+  el.querySelector('.ce-reset').onclick=()=>{ draft={t:[...CUSTOM_DEF.t],a:[...CUSTOM_DEF.a],total:CUSTOM_DEF.total,rate:CUSTOM_DEF.rate,ratio:P.ratio}; renderEdit(); };
+  el.querySelector('.ce-cancel').onclick=closeEditor;
+  el.querySelector('.ce-save').onclick=()=>{ readDraft(); if(!draftOk(draft)) return;
+    Object.assign(P,{t:draft.t,a:draft.a,total:draft.total,rate:draft.rate}); cfg.ratios[P.id]=draft.ratio; saveCustom(); closeEditor();
+    $('ratio').value=num(draft.ratio);
+    resetBrew(); renderProfList(); renderPour(); renderProfInfo(); };
+  check();
+}
+$('p-prof').onclick=()=>{ $('coffee').value=num(cfg.coffee); $('ratio').value=num(ratioOf(prof())); closeEditor(); renderProfList(); renderProfInfo(); $('m-prof').classList.add('open'); };
+$('coffee').oninput=e=>{ const v=parseFloat(e.target.value); if(v>0&&v<=100){cfg.coffee=v;saveCfg();renderPour();renderProfInfo();} };
+$('ratio').oninput=e=>{ const v=parseFloat(e.target.value); if(v>=5&&v<=30){cfg.ratios[prof().id]=v;saveCfg();renderPour();renderProfInfo();} };
+function tapBtn(){ const b=$('tap-tog'); b.classList.toggle('on',cfg.tap); setHTML(b,IC('zap')+tr(cfg.tap?'tap.on':'tap.off')); }
+$('tap-tog').onclick=()=>{ cfg.tap=!cfg.tap; saveCfg(); tapBtn(); };
+$('p-auto').onclick=()=>{ cfg.auto=!cfg.auto; saveCfg(); aboveT=0; };
+
+// ---- Espresso ----
+const eTarget=()=>cfg.dose*cfg.eratio;
+// [name, ratio, min s, max s]; character and description: locales preset.<name lowercase>.char / .desc
+const PRESETS=[['Ristretto',1.5,20,26],['Espresso',2,25,30],['Normale',2.5,27,32],['Lungo',3,30,40]];
+const presetT=(P,k)=>tr('preset.'+P[0].toLowerCase()+'.'+k);
+// Right-hand panel of the espresso settings modal: what the chosen ratio means, dose/yield bars,
+// target time band and a dial-in cheat sheet.
+function renderEspInfo(){
+  const tg=eTarget();
+  let bi=0; PRESETS.forEach((p,i)=>{ if(Math.abs(p[1]-cfg.eratio)<Math.abs(PRESETS[bi][1]-cfg.eratio)) bi=i; });
+  const P=PRESETS[bi], exact=Math.abs(P[1]-cfg.eratio)<0.01;
+  const dw=Math.max(8,cfg.dose/tg*100);
+  const W=300,L=8,R=8,pw=W-L-R,X=v=>L+Math.min(v,45)/45*pw;
+  let ticks=''; for(let s=0;s<=45;s+=15) ticks+='<text x="'+X(s)+'" y="44" fill="#7c8794" font-size="9" text-anchor="middle">'+s+' s</text>';
+  const vz='<svg class="vz" viewBox="0 0 300 52"><rect x="'+L+'" y="10" width="'+pw+'" height="14" rx="7" fill="#222a34"/>'+
+    '<rect x="'+X(cfg.tmin)+'" y="10" width="'+Math.max(2,X(cfg.tmax)-X(cfg.tmin))+'" height="14" rx="4" fill="#4ade80"/>'+ticks+'</svg>';
+  const bar=(n,c,w,v)=>'<div style="display:flex;align-items:center;gap:10px;margin:4px 0"><span style="width:52px">'+n+'</span><div style="flex:1"><div style="height:16px;border-radius:8px;background:'+c+';width:'+w.toFixed(1)+'%"></div></div><b style="width:64px;text-align:right">'+v+'</b></div>';
+  $('e-info').innerHTML='<h4>'+(exact?P[0]:tr('esp.custom'))+'<em>1:'+num(cfg.eratio)+(exact?'':' · '+tr('esp.nearest',{name:P[0]}))+'</em></h4><p>'+presetT(P,'desc')+'</p>'+
+    '<span class="lbl">'+tr('pour.traits')+'</span><p>'+presetT(P,'char')+'</p>'+
+    '<span class="lbl">'+tr('esp.doseYield')+'</span><div style="font-size:14px;color:#c3ccd6">'+bar(tr('esp.bDose'),'#8b97a5',dw,num(cfg.dose)+' g')+bar(tr('esp.bYield'),'#ff9f43',100,tg.toFixed(1)+' g')+'</div>'+
+    '<span class="lbl">'+tr('esp.timeBand')+'</span>'+vz+
+    '<div class="facts"><div><i>'+tr('label.ratio')+'</i><b>1:'+num(cfg.eratio)+'</b></div><div><i>'+tr('label.time')+'</i><b>'+cfg.tmin+'–'+cfg.tmax+' s</b></div>'+
+    '<div><i>'+tr('esp.waterPressure')+'</i><b>92–96 °C · ~9 bar</b></div><div><i>'+tr('esp.avgFlow')+'</i><b>'+(tg/((cfg.tmin+cfg.tmax)/2)).toFixed(1)+' g/s</b></div></div>'+
+    '<span class="lbl">'+tr('esp.dial')+'</span>'+
+    '<table class="tbl">'+[1,2,3,4].map(n=>'<tr><td>'+tr('esp.d'+n)+'</td><td>'+tr('esp.a'+n)+'</td></tr>').join('')+'</table>'+
+    '<span class="lbl">'+tr('esp.tips')+'</span><ul><li>'+tr('esp.tip1')+'</li><li>'+tr('esp.tip2')+'</li><li>'+tr('esp.tip3')+'</li></ul>';
+}
+function renderEsp(){
+  const tg=eTarget();
+  $('e-sname').textContent=num(cfg.dose)+' g → '+tg.toFixed(1)+' g';
+  $('e-ssub').textContent='1:'+num(cfg.eratio)+' · '+cfg.tmin+'–'+cfg.tmax+' s';
+  $('e-goal').textContent=tr('esp.goal',{tg:tg.toFixed(1)});
+  $('e-water').innerHTML=tr('esp.water',{tg:tg.toFixed(1),min:cfg.tmin,max:cfg.tmax});
+  $('e-presets').innerHTML=PRESETS.map((p,i)=>'<button data-i="'+i+'" class="'+(Math.abs(cfg.eratio-p[1])<0.01?'on':'')+'">'+p[0]+' 1:'+p[1]+'</button>').join('');
+  $$('#e-presets button').forEach(b=>b.onclick=()=>{
+    const p=PRESETS[+b.dataset.i]; cfg.eratio=p[1]; cfg.tmin=p[2]; cfg.tmax=p[3]; saveCfg();
+    $('eratio').value=cfg.eratio; $('tmin').value=cfg.tmin; $('tmax').value=cfg.tmax; renderEsp();
+  });
+  renderEspInfo();
+  const tick=Math.min(1,1/1.2)*100; $('e-tick').style.left='calc('+tick.toFixed(1)+'% - 1px)';
+  renderShots();
+}
+function renderShots(){
+  $('e-shots').innerHTML=shots.length?shots.map(s=>{
+    const d=new Date(s.ts);
+    return '<li><b>'+num(s.d)+' g → '+s.y.toFixed(1)+' g</b><span>1:'+(s.y/s.d).toFixed(1)+' · '+s.t.toFixed(0)+' s · '+
+      String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span></li>';
+  }).join(''):'<li><span>'+tr('esp.noShots')+'</span></li>';
+}
+$('e-set').onclick=()=>{
+  $('dose').value=num(cfg.dose); $('eratio').value=num(cfg.eratio); $('tmin').value=cfg.tmin; $('tmax').value=cfg.tmax; $('lag').value=cfg.lag;
+  renderEsp(); $('m-esp').classList.add('open');
+};
+function bindNum(id,key,lo,hi){ $(id).oninput=e=>{ const v=parseFloat(e.target.value); if(v>=lo&&v<=hi){ cfg[key]=v; saveCfg(); renderEsp(); } }; }
+bindNum('dose','dose',5,40); bindNum('eratio','eratio',1,5); bindNum('tmin','tmin',5,90); bindNum('tmax','tmax',5,90); bindNum('lag','lag',0,5);
+$('e-auto').onclick=()=>{ cfg.eauto=!cfg.eauto; saveCfg(); aboveT=0; };
+$('e-clear').onclick=()=>{ shots=[]; saveShots(); renderShots(); };
+function endShot(endT){
+  if(mode!=='running') return;
+  mode='done'; brew.end=endT;
+  const y=sw||0,t=(endT-brew.t0)/1000;
+  if(y>=5){ shots.unshift({ts:Date.now(),d:cfg.dose,y:y,t:t}); shots=shots.slice(0,8); saveShots(); renderShots(); }
+  showResult(y,t);
+}
+function showResult(y,t){
+  lastRes=[y,t];
+  const tg=eTarget(),d=y-tg,msgs=[];
+  if(t<cfg.tmin) msgs.push(tr('esp.fast',{t:t.toFixed(0),min:cfg.tmin}));
+  else if(t>cfg.tmax) msgs.push(tr('esp.slow',{t:t.toFixed(0),max:cfg.tmax}));
+  else msgs.push(tr('esp.timeOk'));
+  if(Math.abs(d)<=1) msgs.push(tr('esp.yieldOk'));
+  else if(d>0) msgs.push(tr('esp.over',{d:d.toFixed(1)}));
+  else msgs.push(tr('esp.under',{d:(-d).toFixed(1)}));
+  const el=$('e-result'); el.style.display='block';
+  el.innerHTML='<span class="lbl">'+tr('esp.result')+'</span><div class="row"><div><i>'+tr('esp.bYield')+'</i><strong>'+y.toFixed(1)+' g</strong></div>'+
+    '<div><i>'+tr('label.time')+'</i><strong>'+t.toFixed(0)+' s</strong></div><div><i>'+tr('label.ratio')+'</i><strong>1:'+(y/cfg.dose).toFixed(2)+'</strong></div>'+
+    '<div><i>'+tr('esp.avgFlow')+'</i><strong>'+(y/Math.max(1,t)).toFixed(1)+' g/s</strong></div></div><div class="hint" style="margin:0">'+msgs.join('<br>')+'</div>';
+}
+
+// ---- Incoming scale state ----
+// Texts derived from the last message (warning, raw line, calibration factor); re-run on language change.
+function msgTexts(m){
+  let w='';
+  if(!m.ok) w=tr('warn.noResp');
+  else if(!m.sig) w=tr('warn.badSig');
+  $('warn').style.display=w?'block':'none'; $('warn').textContent=w;
+  const rl='raw '+m.raw+(m.tare?'  ·  net '+Math.round(m.net)+' count':'')+(sw!==null?'  ·  '+tr('raw.noise',{v:noise.toFixed(2)}):'');
+  ['p-raw','e-raw','c-raw'].forEach(i=>$(i).textContent=rl);
+  $('scale').textContent=m.scale?tr('cal.factor',{k:m.scale.toFixed(2)}):tr('cal.noFactor');
+}
+function onMsg(m){
+  if(m.msg==='tare_done') tareUi('ok');
+  if(m.msg==='tare_timeout') tareUi('idle');
+  if(m.msg==='tap'&&cfg.tap&&mode!=='running'&&!$$('.tarebtn')[0]?._busy){ tareUi('busy'); send('tare'); }
+  if(m.msg==='tare_done'){ resetFilter(); hist.length=0; riseT=performance.now(); aboveT=0; }
+  lastMsg=m; msgTexts(m);
+  ready=(m.g!==null&&m.g!==undefined); tared=!!m.tare;
+  const now=performance.now();
+  if(!ready){
+    resetFilter();
+    setW(m.tare?(Math.round(m.net)+'<small> count</small>'):'&mdash;<small> g</small>');
+  } else {
+    filterW(m.g);
+    hist.push({t:now,w:sw});
+    while(hist.length&&now-hist[0].t>HIST_MS) hist.shift();
+    if(mode==='running'){ brew.pts.push({t:now,w:sw}); if(sw>peak) peak=sw; }
+    autoStart(now);
+  }
+
+  const cs=m.cal;
+  $('calstart').disabled=cs!==0; $('calcancel').disabled=cs===0;
+  if(cs===1) calS=['cal.s1'];
+  else if(cs===2) calS=['cal.s2',{w:m.calw}];
+  else if(m.msg==='cal_done') calS=['cal.done',{k:m.scale.toFixed(2)}];
+  else if(m.msg==='cal_timeout') calS=['cal.timeout'];
+  else if(m.msg==='cal_cancelled') calS=['cal.cancelled'];
+  calRender();
+  const busy=(mode==='running');
+  $$('.tarebtn').forEach(b=>{ if(!b._busy) b.disabled=busy; });
+  ['p-start','e-start'].forEach(i=>$(i).disabled=!ready&&mode==='idle');
+  if(m.msg==='tare_timeout'){ setHTML($('p-status'),tr('pour.st.tareFail')); }
+}
+function calRender(){ $('calstatus').textContent=calS?tr(calS[0],calS[1]):''; }
+function setW(h){ $$('.wt-mini,#p-weight,#e-weight').forEach(e=>setHTML(e,h)); }
+
+// Auto start (see AS): shared by pour over and espresso.
+function autoStart(now){
+  if(mode!=='idle'||(page!=='pour'&&page!=='esp')) return;
+  if(!(page==='pour'?cfg.auto:cfg.eauto)) return;
+  const a=AS[page];
+  if(sw<a.rise){ riseT=now; aboveT=0; return; }
+  if(sw<a.start||sw>a.max){ aboveT=0; return; }
+  if(!aboveT) aboveT=now;
+  if(now-aboveT>=a.hold) startBrew(Math.max(riseT,now-a.back));
+}
+function startBrew(t0){
+  mode='running'; peak=0; alertOn=false; lastMove=performance.now();
+  brew={t0:t0,pts:hist.filter(p=>p.t>=t0).map(p=>({t:p.t,w:p.w})),end:0};
+  brew.pts.forEach(p=>{if(p.w>peak)peak=p.w;});
+  $('e-result').style.display='none';
+}
+function stopBrew(){ if(page==='esp') endShot(performance.now()); else { mode='done'; brew.end=performance.now(); } }
+function resetBrew(){ mode='idle'; brew=null; peak=0; aboveT=0; alertOn=false; riseT=performance.now(); $('e-result').style.display='none'; }
+
+function flowNow(now){
+  if(sw===null) return 0;
+  const ref=hist.find(p=>now-p.t<=2000);
+  return (ref&&now-ref.t>500)?(sw-ref.w)/((now-ref.t)/1000):0;
+}
+function startBtn(btn){
+  btn.classList.toggle('pri',mode!=='running'); btn.classList.toggle('stop',mode==='running');
+  setHTML(btn,mode==='idle'?IC('play')+tr('run.start'):mode==='running'?IC('stop')+tr('run.stop'):IC('redo')+tr('run.again'));
+}
+function autoBtn(btn,on){ btn.classList.toggle('on',on); setHTML(btn,IC('zap')+tr(on?'run.auto':'run.manual')); }
+
+// ---- Periodic UI refresh ----
+function tick(){
+  const now=performance.now();
+  if(sw!==null){
+    // Near zero the display is locked to 0.0 so an empty scale does not flicker between 0.1 and -0.1.
+    setW(fmt(Math.abs(disp)<DEADBAND?0:disp)+'<small> g</small>');
+  }
+  if(page==='home') drawSpark();
+  else if(page==='pour') tickPour(now); else if(page==='esp') tickEsp(now);
+}
+function tickPour(now){
+  const pl=plan();
+  if(mode==='running'&&(now-brew.t0)/1000>=pl.total){ brew.end=brew.t0+pl.total*1000; mode='done'; }
+  const el=brew?((brew.end||now)-brew.t0)/1000:0;
+  $('p-timer').textContent=tm(el);
+  $('p-peak').textContent=fmt(peak);
+  $('p-flow').textContent=fmt(mode==='running'?flowNow(now):0);
+  startBtn($('p-start')); autoBtn($('p-auto'),cfg.auto);
+  let st='';
+  if(!ready) st=tr(tared?'pour.st.needCal':'pour.st.needTare');
+  else if(mode==='idle') st=cfg.auto?tr('pour.st.readyAuto',{g:AS.pour.start}):tr('pour.st.readyManual');
+  else if(mode==='done') st=tr('pour.st.done',{w:fmt(disp===null?0:disp),target:pl.water.toFixed(0)});
+  else {
+    const tg=targetAt(pl,el),d=(sw||0)-tg;
+    const i=pl.segs.findIndex(g=>el<g.e);
+    const lab=i<0?'':(i===0&&pl.bloom?tr('pour.bloom'):tr('pour.nOf',{n:i+(pl.bloom?0:1),total:pl.segs.length-(pl.bloom?1:0)}));
+    st=(i>=0?lab+' '+tr(el<pl.segs[i].s+pl.segs[i].ramp?'pour.st.pouring':'pour.st.draining')+' · ':'')+tr('pour.st.run',{tg:tg.toFixed(0),d:(d>=0?'+':'')+d.toFixed(1)});
+  }
+  if($('p-status')._h!==st){ $('p-status')._h=st; $('p-status').innerHTML=st; }
+  // Timeline: each pour segment fills as the brew clock runs through it.
+  pl.segs.forEach((g,i)=>{
+    const e=$('st'+i); if(!e) return;
+    const f=mode==='idle'?0:Math.min(1,Math.max(0,(el-g.s)/(g.e-g.s)));
+    $('fl'+i).style.width=(f*100)+'%'; $('br'+i).style.width=(f*100)+'%';
+    e.className='tp'+(mode==='running'&&el>=g.s&&el<g.e?' on':'');
+  });
+  drawPour(pl,el);
+}
+function tickEsp(now){
+  const tg=eTarget(), f=mode==='running'?flowNow(now):0;
+  if(mode==='running'){
+    if(f>0.3) lastMove=now;
+    if(sw>5&&sw+Math.max(0,f)*cfg.lag>=tg) alertOn=true;
+    // Shot ends by itself when the weight stops rising for 4 s (or after 2 minutes).
+    if(sw>5&&now-lastMove>4000) endShot(lastMove);
+    else if((now-brew.t0)>120000) endShot(now);
+  }
+  const el=brew?((brew.end||now)-brew.t0)/1000:0;
+  $('e-timer').textContent=tm(el);
+  $('e-flow').textContent=fmt(f);
+  $('e-ratio').textContent='1:'+((sw>0?sw:0)/cfg.dose).toFixed(1);
+  $('e-fill').style.width=Math.min(100,Math.max(0,(sw||0)/(tg*1.2)*100))+'%';
+  $('e-hero').classList.toggle('stopnow',alertOn&&mode==='running');
+  startBtn($('e-start')); autoBtn($('e-auto'),cfg.eauto);
+  let st='';
+  if(!ready) st=tr(tared?'esp.st.needCal':'esp.st.needTare');
+  else if(mode==='idle') st=tr(cfg.eauto?'esp.st.readyAuto':'esp.st.readyManual');
+  else if(mode==='done') st=tr('esp.st.done',{w:fmt(disp||0),t:el.toFixed(0)});
+  else if(alertOn) st=tr('esp.st.stop',{left:Math.max(0,tg-sw).toFixed(1)});
+  else st=tr('esp.st.run',{left:Math.max(0,tg-sw).toFixed(1),phase:tr(el<cfg.tmin?'esp.st.early':el<=cfg.tmax?'esp.st.inTime':'esp.st.late')});
+  if($('e-status')._h!==st){ $('e-status')._h=st; $('e-status').innerHTML=st; }
+  drawEsp(now,tg,el);
+}
+
+// ---- Charts ----
+function setup(id){
+  const c=$(id),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  if(!W||!H) return null;
+  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
+  const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  return {g,W,H};
+}
+function axes(g,W,H,L,R,T,B,lo,hi,xmax,X,Y,step){
+  g.font='12px -apple-system,system-ui'; g.lineWidth=1; g.strokeStyle='#1f262e'; g.fillStyle='#7c8794'; g.textAlign='right';
+  for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4,y=Y(v);
+    g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke(); g.fillText(v.toFixed(0),L-6,y+4); }
+  g.textAlign='center';
+  for(let s=0;s<=xmax;s+=step) g.fillText(tm(s),Math.min(X(s),W-R-10),H-6);
+}
+function drawPour(pl,el){
+  const s=setup('p-chart'); if(!s) return;
+  const {g,W,H}=s, xmax=Math.max(pl.total,el+5), pts=brew?brew.pts:[];
+  let hi=pl.water; for(const p of pts) if(p.w>hi) hi=p.w;
+  hi*=1.08; const lo=Math.min(0,...pts.map(p=>p.w));
+  const L=46,R=10,T=10,B=26,pw=W-L-R,ph=H-T-B;
+  const X=v=>L+v/xmax*pw, Y=v=>T+ph-(v-lo)/(hi-lo)*ph;
+  const bl=pl.bloom;
+  pl.segs.forEach((sg,i)=>{
+    g.fillStyle='rgba(96,165,250,.10)'; g.fillRect(X(sg.s),T,X(sg.s+sg.ramp)-X(sg.s),ph);   // pouring window
+    g.strokeStyle='#2a323c'; g.lineWidth=1; g.beginPath(); g.moveTo(X(sg.s),T); g.lineTo(X(sg.s),T+ph); g.stroke();
+    g.fillStyle='#46505c'; g.font='600 12px -apple-system,system-ui'; g.textAlign='center';
+    g.fillText(i===0&&bl?tr('pour.bloom'):String(i+(bl?0:1)),(X(sg.s)+X(sg.e))/2,T+14);
+  });
+  axes(g,W,H,L,R,T,B,lo,hi,xmax,X,Y,xmax>200?60:30);
+  g.setLineDash([8,6]); g.strokeStyle='#60a5fa'; g.lineWidth=2.5; g.beginPath(); g.moveTo(X(0),Y(0));
+  pl.segs.forEach(sg=>{ g.lineTo(X(sg.s),Y(sg.from)); g.lineTo(X(sg.s+sg.ramp),Y(sg.to)); g.lineTo(X(sg.e),Y(sg.to)); });
+  g.lineTo(X(pl.total),Y(pl.water)); g.stroke(); g.setLineDash([]);
+  if(pts.length){
+    g.strokeStyle='#ff9f43'; g.lineWidth=3.5; g.lineJoin='round'; g.shadowColor='rgba(255,159,67,.5)'; g.shadowBlur=8;
+    g.beginPath();
+    pts.forEach((p,i)=>{ const x=X((p.t-brew.t0)/1000),y=Y(p.w); i?g.lineTo(x,y):g.moveTo(x,y); });
+    g.stroke(); g.shadowBlur=0;
+  }
+  if(mode==='running'){ const x=X(el); g.strokeStyle='#8b97a5'; g.lineWidth=1; g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke(); }
+}
+// Espresso chart: yield (left axis), flow rate (right axis, 0..FMAX g/s), target yield line, target time band.
+function drawEsp(now,tg,el){
+  const s=setup('e-chart'); if(!s) return;
+  const {g,W,H}=s, pts=brew?brew.pts:[], FMAX=4;
+  const xmax=Math.max(35,cfg.tmax+8,el+4);
+  let hi=tg*1.15; for(const p of pts) if(p.w*1.08>hi) hi=p.w*1.08;
+  const lo=0, L=46,R=34,T=10,B=26,pw=W-L-R,ph=H-T-B;
+  const X=v=>L+v/xmax*pw, Y=v=>T+ph-(v-lo)/(hi-lo)*ph, YF=v=>T+ph-Math.min(FMAX,Math.max(0,v))/FMAX*ph;
+  g.fillStyle='rgba(74,222,128,.10)'; g.fillRect(X(cfg.tmin),T,X(cfg.tmax)-X(cfg.tmin),ph);    // target time band
+  g.fillStyle='#3f6b50'; g.font='600 12px -apple-system,system-ui'; g.textAlign='center';
+  g.fillText(cfg.tmin+'–'+cfg.tmax+' s',(X(cfg.tmin)+X(cfg.tmax))/2,T+14);
+  axes(g,W,H,L,R,T,B,lo,hi,xmax,X,Y,xmax>90?30:10);
+  g.textAlign='left'; g.fillStyle='#0e7490';
+  for(let i=0;i<=4;i++) g.fillText((FMAX*i/4).toFixed(0),W-R+6,YF(FMAX*i/4)+4);
+  g.setLineDash([8,6]); g.strokeStyle='#60a5fa'; g.lineWidth=2.5; g.beginPath(); g.moveTo(L,Y(tg)); g.lineTo(W-R,Y(tg)); g.stroke(); g.setLineDash([]);
+  g.fillStyle='#60a5fa'; g.textAlign='left'; g.font='600 12px -apple-system,system-ui'; g.fillText(tg.toFixed(0)+' g',L+6,Y(tg)+16);
+  if(pts.length){
+    // flow = slope over ~1.5 s, smoothed by the window itself
+    g.strokeStyle='#22d3ee'; g.lineWidth=2; g.lineJoin='round'; g.beginPath();
+    let j=0;
+    pts.forEach((p,i)=>{
+      while(p.t-pts[j].t>1500) j++;
+      const dt=(p.t-pts[j].t)/1000, f=dt>1?(p.w-pts[j].w)/dt:0, x=X((p.t-brew.t0)/1000);
+      i?g.lineTo(x,YF(f)):g.moveTo(x,YF(f));
+    });
+    g.stroke();
+    g.strokeStyle='#ff9f43'; g.lineWidth=3.5; g.shadowColor='rgba(255,159,67,.5)'; g.shadowBlur=8; g.beginPath();
+    pts.forEach((p,i)=>{ const x=X((p.t-brew.t0)/1000),y=Y(p.w); i?g.lineTo(x,y):g.moveTo(x,y); });
+    g.stroke(); g.shadowBlur=0;
+  }
+  if(mode==='running'){ const x=X(el); g.strokeStyle='#8b97a5'; g.lineWidth=1; g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke(); }
+}
+
+// Home: simple line of the last 60 s of weight (hist), auto-scaled with a minimum span of 5 g.
+function drawSpark(){
+  const s=setup('h-chart'); if(!s) return;
+  const {g,W,H}=s, now=performance.now(), pts=hist.filter(p=>now-p.t<=HIST_MS);
+  g.strokeStyle='#252d37'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H-.5); g.lineTo(W,H-.5); g.stroke();
+  if(pts.length<2) return;
+  let lo=Math.min(...pts.map(p=>p.w)),hi=Math.max(...pts.map(p=>p.w));
+  if(hi-lo<5){ const m=(hi+lo)/2; lo=m-2.5; hi=m+2.5; }
+  const pad=16,X=p=>(p.t-(now-HIST_MS))/HIST_MS*W,Y=v=>H-pad-(v-lo)/(hi-lo)*(H-2*pad);
+  g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(X(p),Y(p.w)):g.moveTo(X(p),Y(p.w)));
+  g.lineTo(X(pts[pts.length-1]),H); g.lineTo(X(pts[0]),H); g.closePath(); g.fillStyle='rgba(255,159,67,.12)'; g.fill();
+  g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(X(p),Y(p.w)):g.moveTo(X(p),Y(p.w)));
+  g.strokeStyle='#ff9f43'; g.lineWidth=2.5; g.lineJoin='round'; g.stroke();
+  g.fillStyle='#7c8794'; g.font='11px -apple-system,system-ui'; g.textAlign='left';
+  g.fillText(hi.toFixed(0)+' g',2,12); g.fillText('60 s',W-30,H-4);
+}
+
+// ---- Controls ----
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b) b.classList.add('press'); });
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>$$('button.press').forEach(b=>b.classList.remove('press'))));
+// Reset button: show progress ("Resetting...") and confirmation ("Zeroed") so the press is visible.
+let tareTimer=0;
+function tareText(){
+  $$('.tarebtn').forEach(b=>{
+    const sp=b.querySelector('span');
+    b.classList.remove('busy','okflash'); b._busy=tareState!=='idle';
+    if(tareState==='busy'){ b.classList.add('busy'); sp.textContent=tr('tare.busy'); }
+    else if(tareState==='ok'){ b.classList.add('okflash'); sp.textContent=tr('tare.ok'); }
+    else sp.textContent=tr(sp.dataset.i18n);
+  });
+}
+function tareUi(state){
+  clearTimeout(tareTimer); tareState=state; tareText();
+  if(state==='busy') tareTimer=setTimeout(()=>tareUi('idle'),4000);
+  else if(state==='ok') tareTimer=setTimeout(()=>tareUi('idle'),1200);
+}
+$$('.tarebtn').forEach(b=>b.onclick=()=>{ send('tare'); tareUi('busy'); });
+function startClick(){ if(mode==='idle') startBrew(performance.now()); else if(mode==='running') stopBrew(); else resetBrew(); }
+$('p-start').onclick=startClick; $('e-start').onclick=startClick;
+$('calstart').onclick=()=>{
+  const v=parseFloat($('calw').value);
+  if(!(v>0&&v<=5000)){ calS=['cal.invalid']; calRender(); return; }
+  calS=null; calRender(); send('cal:'+v);
+};
+$('calcancel').onclick=()=>send('calcancel');
+
+// ---- Language ----
+function renderLangList(){
+  $('l-list').innerHTML=LANGS.map(l=>'<button class="pi'+(l===i18next.language?' on':'')+'" data-l="'+l+'"><span class="ck">'+IC('ok')+'</span><span><b>'+LOCALES[l].lang.native+'</b></span></button>').join('');
+  $$('#l-list .pi').forEach(b=>b.onclick=()=>{ setLang(b.dataset.l); closeModals(); });
+}
+function applyLang(){
+  document.documentElement.lang=i18next.language;
+  $$('[data-i18n]').forEach(e=>{ if(!e.parentElement.classList.contains('tarebtn')) e.textContent=tr(e.dataset.i18n); });
+  $$('[data-i18n-html]').forEach(e=>e.innerHTML=tr(e.dataset.i18nHtml));
+  $$('[data-i18n-label]').forEach(e=>e.setAttribute('aria-label',tr(e.dataset.i18nLabel)));
+  $('lang-cur').textContent=tr('lang.native');
+  tareText(); tapBtn(); setConn(connected); calRender(); renderLangList();
+  if(lastMsg) msgTexts(lastMsg);
+  renderPour(); renderProfList(); renderProfInfo(); renderEsp();
+  if(lastRes&&$('e-result').style.display!=='none') showResult(lastRes[0],lastRes[1]);
+}
+function setLang(l){ if(!LOCALES[l]) return; i18next.changeLanguage(l); cfg.lang=l; saveCfg(); applyLang(); }
+$('lang-btn').onclick=()=>{ renderLangList(); $('m-lang').classList.add('open'); };
+
+setW('&mdash;<small> g</small>');
+applyLang();
+route();
+setInterval(tick,100);
+connect();
+</script></body></html>

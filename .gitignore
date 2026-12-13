@@ -1,0 +1,13 @@
+# Build output
+.pio/
+web/preview.html
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local AI assistant notes
+CLAUDE.md
+.claude/
